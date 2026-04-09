@@ -1,0 +1,83 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: books
+// Document ID: bookId (ISBN or custom)
+// Fields:
+//   - id: string (required) - The unique ID of the book
+//   - title: string (required, < 200 chars) - The title of the book
+//   - author: string (required, < 100 chars) - The author of the book
+//   - total_copies: number (required, >= 0) - Total number of copies owned
+//   - available_copies: number (required, >= 0) - Number of copies currently available
+//   - created_at: timestamp (optional) - When the book was added
+//
+// Collection: loans
+// Document ID: loanId (auto-generated)
+// Fields:
+//   - book_id: string (required) - The ID of the book being loaned
+//   - borrower_name: string (required, < 100 chars) - The name of the person borrowing the book
+//   - loan_date: timestamp (required) - When the book was loaned
+//   - return_date: timestamp (optional) - When the book was returned
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "delayclaudealain71@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll(['id', 'title', 'author', 'total_copies', 'available_copies']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 50 &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.author is string && data.author.size() > 0 && data.author.size() < 100 &&
+             data.total_copies is number && data.total_copies >= 0 &&
+             data.available_copies is number && data.available_copies >= 0;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll(['book_id', 'borrower_name', 'loan_date']) &&
+             data.book_id is string && data.book_id.size() > 0 &&
+             data.borrower_name is string && data.borrower_name.size() > 0 && data.borrower_name.size() < 100 &&
+             (!('borrower_email' in data) || (data.borrower_email == null || (data.borrower_email is string && data.borrower_email.size() < 100))) &&
+             data.loan_date is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /books/{bookId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidBook(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /loans/{loanId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidLoan(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

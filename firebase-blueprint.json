@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "A book in the library collection",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the book (ISBN or custom)" },
+        "title": { "type": "string", "description": "The title of the book" },
+        "author": { "type": "string", "description": "The author of the book" },
+        "total_copies": { "type": "integer", "description": "Total number of copies owned" },
+        "available_copies": { "type": "integer", "description": "Number of copies currently available" },
+        "created_at": { "type": "string", "format": "date-time", "description": "When the book was added" }
+      },
+      "required": ["id", "title", "author", "total_copies", "available_copies"]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "A record of a book loan",
+      "type": "object",
+      "properties": {
+        "book_id": { "type": "string", "description": "The ID of the book being loaned" },
+        "borrower_name": { "type": "string", "description": "The name of the person borrowing the book" },
+        "borrower_email": { "type": "string", "format": "email", "description": "The email of the person borrowing the book" },
+        "loan_date": { "type": "string", "format": "date-time", "description": "When the book was loaned" },
+        "return_date": { "type": "string", "format": "date-time", "description": "When the book was returned (null if not returned)" }
+      },
+      "required": ["book_id", "borrower_name", "loan_date"]
+    }
+  },
+  "firestore": {
+    "books/{bookId}": {
+      "schema": "Book",
+      "description": "Collection of books"
+    },
+    "loans/{loanId}": {
+      "schema": "Loan",
+      "description": "Collection of loans"
+    }
+  }
+}

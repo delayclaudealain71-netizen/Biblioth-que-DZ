@@ -1,0 +1,7 @@
+{
+  "name": "Gestion Bibliothèque QR",
+  "description": "Système de gestion de bibliothèque avec scan de codes QR pour l'ajout, l'emprunt et le retour de livres.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
